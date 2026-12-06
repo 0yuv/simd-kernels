@@ -1,0 +1,66 @@
+{
+  "source": "cuda/gemv.cu",
+  "note": "Compile verification only. nvcc compiles to PTX/SASS with no GPU present, which proves the kernels build and reports register and spill usage. No runtime is measured or claimed; runtimes need a real device.",
+  "architectures": [
+    {
+      "arch": "sm_75",
+      "ptx_compiled": true,
+      "ptx_register_decls": 8,
+      "cubin_compiled": true,
+      "kernels": {
+        "_Z9gemv_warpPKfS0_Pfii": {
+          "spill_stores_bytes": 0,
+          "spill_loads_bytes": 0,
+          "stack_frame_bytes": 0,
+          "registers": 46
+        },
+        "_Z10gemv_naivePKfS0_Pfii": {
+          "spill_stores_bytes": 0,
+          "spill_loads_bytes": 0,
+          "stack_frame_bytes": 0,
+          "registers": 43
+        }
+      }
+    },
+    {
+      "arch": "sm_80",
+      "ptx_compiled": true,
+      "ptx_register_decls": 8,
+      "cubin_compiled": true,
+      "kernels": {
+        "_Z9gemv_warpPKfS0_Pfii": {
+          "spill_stores_bytes": 0,
+          "spill_loads_bytes": 0,
+          "stack_frame_bytes": 0,
+          "registers": 29
+        },
+        "_Z10gemv_naivePKfS0_Pfii": {
+          "spill_stores_bytes": 0,
+          "spill_loads_bytes": 0,
+          "stack_frame_bytes": 0,
+          "registers": 29
+        }
+      }
+    },
+    {
+      "arch": "sm_86",
+      "ptx_compiled": true,
+      "ptx_register_decls": 8,
+      "cubin_compiled": true,
+      "kernels": {
+        "_Z9gemv_warpPKfS0_Pfii": {
+          "spill_stores_bytes": 0,
+          "spill_loads_bytes": 0,
+          "stack_frame_bytes": 0,
+          "registers": 40
+        },
+        "_Z10gemv_naivePKfS0_Pfii": {
+          "spill_stores_bytes": 0,
+          "spill_loads_bytes": 0,
+          "stack_frame_bytes": 0,
+          "registers": 38
+        }
+      }
+    }
+  ]
+}
