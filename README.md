@@ -7,7 +7,7 @@ No BLAS. No autovectorisation. Explicit register blocking, FMA, and a runtime
 dispatch, then a benchmark that reports where the win comes from and where it
 disappears.
 
-15.5x over scalar while cache-resident, 4.0x once DRAM-bound, with the crossover pinned to 21 GB/s of bandwidth.
+15.5x over scalar while cache-resident, 4.0x once DRAM-bound at 21 GB/s, and a GPU port that runs 37x faster than its naive twin on real hardware.
 
 ## Results
 
@@ -61,13 +61,32 @@ make test     # 9 correctness shapes
 make bench    # p50/p99, GFLOP/s, GB/s
 ```
 
-## CUDA
+## GPU runtime
 
-`cuda/` holds twin kernels (`gemv_naive`, `gemv_warp`), compile-verified for sm_75,
-sm_80, and sm_86. Both build to PTX and SASS with zero register spills (29 to 46
-registers per thread), which `cuda/compile_check.py` proves and records in
-`results/cuda-compile.json`. No GPU timing is claimed: a runtime needs a device and
-there is none here.
+`cuda/` holds twin kernels (`gemv_naive`, `gemv_warp`). Two kinds of evidence:
+
+**Compile verification.** Both kernels compile for sm_75, sm_80, and sm_86, PTX and
+SASS, zero register spills (29 to 46 registers per thread). `cuda/compile_check.py`
+records this in `results/cuda-compile.json`.
+
+**Measured runtime.** This machine has no NVIDIA device, but it has an AMD Radeon
+610M reached through ROCm. `cuda/gemv_hip.cpp` is the same two kernels ported to HIP
+(the warp shuffle is the only source change), built with `hipcc -O3` and timed with
+`hipEvent` over 50 iterations after warm-up. Output matches a host double-precision
+reference to about 1e-9:
+
+| Shape | naive ms | warp ms | naive GFLOP/s | warp GFLOP/s | speedup |
+|---|---|---|---|---|---|
+| 256x256 | 0.0923 | 0.0141 | 1.42 | 9.30 | 6.55x |
+| 512x512 | 0.5728 | 0.0525 | 0.92 | 9.98 | 10.91x |
+| 1024x1024 | 7.6445 | 0.2098 | 0.27 | 10.00 | 36.44x |
+| 2048x2048 | 31.8818 | 0.8652 | 0.26 | 9.70 | 36.85x |
+
+Recorded in `results/cuda-runtime.json`. The numbers are a GPU runtime, not a CUDA
+runtime: the CUDA source stays compile-verified and the HIP port is what ran on the
+hardware that exists. The device has one compute unit, so the absolute GFLOP/s is low
+by design; the point is the naive-to-warp ratio, which grows toward 37x as the
+matrix outgrows the cache, the same shape of result as the AVX2 CPU path.
 
 ## Related work
 

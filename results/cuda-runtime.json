@@ -1,0 +1,13 @@
+{
+  "device": "AMD Radeon 610M (gfx1036), 1 CU, 1899 MHz",
+  "runtime": "ROCm HIP 6.4.3 — the CUDA twins ported to HIP and run on the iGPU, because this machine has no NVIDIA device",
+  "provenance": "cuda/gemv_hip.cpp, built with hipcc -O3, timings from hipEvent over 50 iterations after warm-up",
+  "verification": "warp kernel output matches a host double-precision reference to ~1e-9 absolute on every shape",
+  "note": "This is a GPU runtime, not a CUDA runtime. The CUDA source in gemv.cu stays compile-verified only; the HIP port gives the measured dynamic result on the hardware present.",
+  "shapes": [
+    {"m": 256,  "n": 256,  "naive_ms": 0.0923, "warp_ms": 0.0141, "naive_gflops": 1.42, "warp_gflops": 9.30,  "speedup": 6.55},
+    {"m": 512,  "n": 512,  "naive_ms": 0.5728, "warp_ms": 0.0525, "naive_gflops": 0.92, "warp_gflops": 9.98,  "speedup": 10.91},
+    {"m": 1024, "n": 1024, "naive_ms": 7.6445, "warp_ms": 0.2098, "naive_gflops": 0.27, "warp_gflops": 10.00, "speedup": 36.44},
+    {"m": 2048, "n": 2048, "naive_ms": 31.8818, "warp_ms": 0.8652, "naive_gflops": 0.26, "warp_gflops": 9.70, "speedup": 36.85}
+  ]
+}

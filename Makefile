@@ -6,7 +6,7 @@ SRC   := src/kernels.c
 TEST  := build/test_kernels
 BENCH := build/bench
 
-.PHONY: all test bench check clean
+.PHONY: all test bench check clean hip
 
 all: $(TEST) $(BENCH)
 
@@ -28,3 +28,8 @@ check: test bench
 
 clean:
 	rm -rf build
+
+# HIP port of the GPU twins, benchmarked on the local ROCm device.
+hip:
+	nix-shell -p rocmPackages.clr rocmPackages.hipcc --run \
+	  'hipcc -O3 cuda/gemv_hip.cpp -o build/gemv_hip && ./build/gemv_hip'
