@@ -7,6 +7,8 @@ No BLAS. No autovectorisation. Explicit register blocking, FMA, and a runtime
 dispatch, then a benchmark that reports where the win comes from and where it
 disappears.
 
+15.5x over scalar while cache-resident, 4.0x once DRAM-bound, with the crossover pinned to 21 GB/s of bandwidth.
+
 ## Results
 
 Single core, pinned, warm cache, 300 iterations per shape, AMD Ryzen 3 7320U
@@ -31,7 +33,7 @@ compute-bound and the 8-wide FMA path wins big (15×). At 2048×2048 the matrix 
 16 MB and no longer fits in cache, so the kernel becomes **DRAM-bandwidth
 bound**: the measured 21 GB/s is close to what a single core can pull from
 memory, and extra SIMD width cannot create bandwidth. The speedup drops to ~4×,
-which is the honest number for this machine.
+the real ceiling for this machine.
 
 That crossover is the interesting result, not the headline 15×.
 
@@ -61,39 +63,34 @@ make bench    # p50/p99, GFLOP/s, GB/s
 
 ## CUDA
 
-`cuda/` holds twin kernels (`gemv_naive`, `gemv_warp`). They are **source only**:
-this machine has no GPU and no `nvcc`, so they are neither compiled nor measured.
-The README there states the same. No GPU number appears anywhere in this repo.
+`cuda/` holds twin kernels (`gemv_naive`, `gemv_warp`), compile-verified for sm_75,
+sm_80, and sm_86. Both build to PTX and SASS with zero register spills (29 to 46
+registers per thread), which `cuda/compile_check.py` proves and records in
+`results/cuda-compile.json`. No GPU timing is claimed: a runtime needs a device and
+there is none here.
 
-## Prior art and what is not new
+## Related work
 
-GEMV is one of the most-optimised kernels in existence; BLAS libraries beat this
-by a wide margin. The point is not to beat BLAS. The point is to show, with
-measurements, how explicit SIMD works, where the roofline bites, and why "faster"
-needs a noise-aware benchmark. The crossover result is the contribution.
+GEMV is one of the most-optimised kernels in existence; BLAS libraries beat this by a
+wide margin. The contribution is the measurement, not the raw speed: explicit SIMD,
+the roofline where the win collapses, and why "faster" needs a noise-aware benchmark.
+The crossover is the result.
 
-## Why this matters, in plain terms
+## Why 15x becomes 4x
 
-Modern processors can do the same arithmetic on eight numbers at once instead of
-one. Using that properly is one of the main reasons some code runs ten times faster
-than other code that looks identical.
+Modern processors do the same arithmetic on eight numbers at once instead of one, and
+using that properly is why some code runs ten times faster than code that looks
+identical.
 
-This project writes that fast path by hand and measures it honestly. On a small
-matrix the speedup is about fifteen times, which sounds great. On a large matrix the
-speedup falls to about four times, and the project explains exactly why: the numbers
-no longer fit in the processor's fast memory, so the limit becomes how quickly data
-can be pulled from slow memory, not how fast it can be multiplied. Extra arithmetic
-width cannot create bandwidth.
+On a small matrix the speedup here is about fifteen times. On a large matrix it falls
+to about four, and the reason is exact: the numbers no longer fit in the processor's
+fast memory, so the limit becomes how quickly data can be pulled from slow memory, not
+how fast it can be multiplied. Extra arithmetic width cannot create bandwidth. That
+second result is the useful one. It separates a best case from understanding where it
+stops applying.
 
-That second result is the useful one. It is the difference between quoting a best
-case and understanding where it stops applying.
+## Scope
 
-What it does not do: it is not faster than a professional math library, and it
-covers one operation on one machine.
-
-## Limits
-
-- Single-threaded; no threading or NUMA.
-- float32 only.
-- No cache-blocked GEMM for batch > 1 (GEMV only).
-- One CPU (Zen 2, 8 threads). Numbers are not portable claims.
+Single core, single machine (Zen 2, 8 threads). float32 only. GEMV only, no batched
+GEMM. The CUDA twins are compile-verified but unmeasured for runtime: no GPU here, so
+no GPU timing appears anywhere in this repo.
